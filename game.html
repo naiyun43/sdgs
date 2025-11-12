@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>單疊隨機翻牌遊戲</title>
+<style>
+  :root {
+    --w: min(92vw, 520px);
+    --ratio: 26 / 15; /* 1040x600 ≈ 26:15 */
+  }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans TC, Arial, sans-serif; margin: 0; padding: 16px; background: #f7f7f9; color:#222; }
+  .wrap { max-width: var(--w); margin: 0 auto; display: grid; gap: 12px; }
+  .title { font-weight: 700; font-size: 20px; }
+  .hint { font-size: 14px; color:#555; }
+
+  .stage { position: relative; width: 100%; aspect-ratio: var(--ratio); }
+  .card { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); cursor: pointer; user-select: none; -webkit-user-drag: none; background: #ddd; }
+
+  /* 輕微翻面動畫（不支援也不影響遊戲） */
+  .flip { animation: flip .28s ease; }
+  @keyframes flip { from { transform: rotateY(0deg) scale(.99); } 50% { transform: rotateY(90deg) scale(.98); } to { transform: rotateY(0deg) scale(1); } }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; }
+  button { appearance: none; border: 0; padding: 10px 14px; border-radius: 10px; background: #1a73e8; color: #fff; font-weight: 600; cursor: pointer; box-shadow: 0 3px 12px rgba(26,115,232,.25); }
+  button.secondary { background: #e0e0e6; color: #222; box-shadow: none; }
+  button:active { transform: translateY(1px); }
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="title">單疊隨機翻牌</div>
+    <div class="hint">點擊卡牌翻面：背面 → 隨機(3張) → 再點回到背面 → 再點再次隨機。支援滑鼠、觸控、鍵盤(Enter/Space)。</div>
+
+    <div class="stage">
+      <img id="card" class="card" src="https://www.children.org.tw/uploads/兒少療心計畫/官網最新消息1040x600.jpg" alt="卡牌背面" aria-label="單疊卡牌，點擊翻面" tabindex="0" />
+    </div>
+
+    <div class="toolbar">
+      <button class="secondary" id="btnBack">回到背面</button>
+      <button id="btnShuffle">隨機翻一張</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // 圖片來源（背面 + 三張正面）
+  const CARD_BACK = "https://www.children.org.tw/uploads/兒少療心計畫/官網最新消息1040x600.jpg";
+  const CARD_FACES = [
+    "https://www.children.org.tw/uploads/2024heartjourney/2024heartjourney_03.png?1728441719859",
+    "https://www.children.org.tw/uploads/2024heartjourney/2024heartjourney_04.png?1728441736801",
+    "https://www.children.org.tw/uploads/2024heartjourney/2024heartjourney_05.png?1728441790430"
+  ];
+
+  const img = document.getElementById('card');
+  const btnBack = document.getElementById('btnBack');
+  const btnShuffle = document.getElementById('btnShuffle');
+
+  // 狀態：true=顯示背面，false=顯示正面
+  let showingBack = true;
+
+  // 預載圖片，避免第一次抽卡時閃爍
+  [CARD_BACK, ...CARD_FACES].forEach(src => { const pre = new Image(); pre.src = src; });
+
+  function addFlipAnim(){
+    img.classList.remove('flip');
+    // 觸發重排以重新播放動畫
+    void img.offsetWidth;
+    img.classList.add('flip');
+  }
+
+  function showBack(){
+    if (!showingBack){ addFlipAnim(); }
+    img.src = CARD_BACK;
+    img.alt = '卡牌背面';
+    img.setAttribute('aria-label','卡牌背面');
+    showingBack = true;
+  }
+
+  function showRandomFace(){
+    const idx = Math.floor(Math.random() * CARD_FACES.length);
+    const face = CARD_FACES[idx];
+    addFlipAnim();
+    img.src = face;
+    img.alt = '卡牌正面（隨機）';
+    img.setAttribute('aria-label','卡牌正面（隨機）');
+    showingBack = false;
+  }
+
+  // 主要互動：點一下卡牌 → 背面與隨機正面之間切換
+  function toggleCard(){ showingBack ? showRandomFace() : showBack(); }
+
+  // 滑鼠與觸控
+  img.addEventListener('click', toggleCard);
+  img.addEventListener('touchstart', function(e){ e.preventDefault(); toggleCard(); }, { passive:false });
+
+  // 鍵盤可用性（Enter/Space）
+  img.addEventListener('keydown', function(e){
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); toggleCard(); }
+  });
+
+  // 工具列：強制回背面 / 直接抽一次
+  btnBack.addEventListener('click', showBack);
+  btnShuffle.addEventListener('click', showRandomFace);
+
+  // 初始化：顯示背面
+  showBack();
+})();
+</script>
+</body>
+</html>
